@@ -1,66 +1,74 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
 
-export default function Home() {
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import Header from '@/components/Header/Header';
+import { postService } from '@/services/postService';
+
+export default function HomePage() {
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    loadPosts();
+  }, []);
+
+  const loadPosts = async () => {
+    try {
+      const data = await postService.getAll();
+      setPosts(data);
+    } catch (err) {
+      setError('Greška pri učitavanju postova');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.js file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div>
+      <Header />
+      <div className="container">
+        <h1 className="mb-4">Najnoviji postovi</h1>
+
+        {loading && <p>Učitavanje...</p>}
+        {error && <div className="alert alert-danger">{error}</div>}
+
+        {!loading && posts.length === 0 && (
+          <div className="alert alert-info">Još nema postova.</div>
+        )}
+
+        <div className="row">
+          {posts.map((post) => (
+            <div key={post.id} className="col-md-6 mb-4">
+              <div className="card h-100">
+                <div className="card-body">
+                  <h5 className="card-title">{post.title}</h5>
+                  <p className="card-text text-muted small">
+                    Autor: {post.authorName} • {new Date(post.createdAt).toLocaleDateString('sr-RS')}
+                  </p>
+                  <p className="card-text">
+                    {post.content.length > 150
+                      ? post.content.substring(0, 150) + '...'
+                      : post.content}
+                  </p>
+                  <div className="mb-2">
+                    {post.tags?.map((tag) => (
+                      <span key={tag} className="badge bg-secondary me-1">{tag}</span>
+                    ))}
+                  </div>
+                  <p className="card-text text-muted small">
+                    💬 {post.commentsCount} komentara
+                  </p>
+                  <Link href={`/posts/${post.id}`} className="btn btn-primary btn-sm">
+                    Pročitaj više
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }
